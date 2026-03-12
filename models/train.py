@@ -11,7 +11,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 import numpy as np
-from my_model.models.model import IntegratedModel, IntegratedModelV2
+from my_model.models.model import IntegratedModelV2
 from my_model.data_provider import data_provider
 
 
@@ -185,6 +185,7 @@ class Trainer:
         
         # 损失函数
         self.criterion = nn.MSELoss()
+        self.criterion2 = nn.L1Loss()
         
         # 优化器
         self.optimizer = optim.Adam(
@@ -241,6 +242,23 @@ class Trainer:
                 
                 output = self.model(batch_x)
                 loss = self.criterion(output, batch_y)
+                
+                total_loss += loss.item()
+        
+        avg_loss = total_loss / len(val_loader)
+        return avg_loss
+    def validate_mae(self, val_loader):
+        """验证"""
+        self.model.eval()
+        total_loss = 0
+        
+        with torch.no_grad():
+            for batch_x, batch_y in val_loader:
+                batch_x = batch_x.to(self.device)
+                batch_y = batch_y.to(self.device)
+                
+                output = self.model(batch_x)
+                loss = self.criterion2(output, batch_y)
                 
                 total_loss += loss.item()
         
@@ -346,8 +364,10 @@ def main():
     trainer.load_checkpoint('best_model.pth')
     
     # 测试
-    test_loss = trainer.validate(test_loader)
-    print(f"测试损失: {test_loss:.6f}")
+    test_mse = trainer.validate(test_loader)
+    test_mae = trainer.validate_mae(test_loader)
+    print(f"测试mse: {test_mse:.6f}")
+    print(f"测试mae: {test_mae:.6f}")
 
 
 if __name__ == "__main__":
